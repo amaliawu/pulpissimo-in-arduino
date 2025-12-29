@@ -1,0 +1,9 @@
+arduinoOTA/
+avrdude/
+avr-gcc/
+chroot/
+pulp-riscv-gnu-toolchain/
+pulp-runtime/
+pulp-runtime~/
+pulp-runtime2/
+pulp-runtime-examples/

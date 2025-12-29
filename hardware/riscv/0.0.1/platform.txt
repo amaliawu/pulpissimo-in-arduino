@@ -1,0 +1,195 @@
+
+# Arduino AVR Core and platform.
+# ------------------------------
+#
+# For more info:
+# https://arduino.github.io/arduino-cli/latest/platform-specification/
+
+name=Arduino AVR Boards
+version=1.8.6
+
+# AVR compile variables
+# ---------------------
+
+compiler.warning_flags=-Wunused -Wuninitialized
+compiler.warning_flags.none=-w
+compiler.warning_flags.default=
+compiler.warning_flags.more=-Wall
+compiler.warning_flags.all=-Wall -Wextra
+
+# Default "compiler.path" is correct, change only if you want to override the initial value
+compiler.path={runtime.tools.pulp-riscv-gnu-toolchain.path}/bin/
+compiler.c.cmd=riscv32-unknown-elf-gcc
+compiler.S.cmd=riscv32-unknown-elf-gcc
+compiler.cpp.cmd=riscv32-unknown-elf-g++
+compiler.ar.cmd=riscv32-unknown-elf-gcc-ar
+# compiler.c.elf.cmd=riscv32-unknown-elf-gcc
+compiler.c.elf.cmd=riscv32-unknown-elf-g++
+compiler.objcopy.cmd=riscv32-unknown-elf-objcopy
+compiler.objdump.cmd=riscv32-unknown-elf-objdump
+
+#---pullp-runtime flags
+compiler.define_flags=-D__riscv__ -D__PLATFORM__=ARCHI_PLATFORM_FPGA -DARCHI_FPGA_PER_FREQUENCY=12400000 -DARCHI_FPGA_SOC_FREQUENCY=10000000 -DCONFIG_IO_UART=1 -DCONFIG_IO_UART_BAUDRATE=115200 -DCONFIG_IO_UART_ITF=0
+compiler.arch_flags=-march=rv32imfcxpulpv2 -mabi=ilp32 -fdata-sections -ffunction-sections -fno-jump-tables -fno-tree-loop-distribute-patterns
+
+compiler.size.cmd=riscv32-unknown-elf-size
+
+# compiler.c.flags=-c -g -Os {compiler.warning_flags} -std=gnu11 -ffunction-sections -fdata-sections -MMD -flto -fno-fat-lto-objects
+# compiler.c.flags=-c {compiler.warning_flags} -O3 -g -fdata-sections -ffunction-sections -mfdiv -march=rv32imfcxpulpv2 -mabi=ilp32 -D__riscv__
+compiler.c.flags=-c {compiler.warning_flags} -O3 -g {compiler.arch_flags} {compiler.define_flags} 
+# compiler.cpp.flags=-c -g -Os {compiler.warning_flags} -std=gnu++11 -fpermissive -fno-exceptions -ffunction-sections -fdata-sections -fno-threadsafe-statics -Wno-error=narrowing -MMD -flto
+# compiler.cpp.flags=-c {compiler.warning_flags} -O3 -g -fdata-sections -ffunction-sections -mfdiv -march=rv32imfcxpulpv2 -mabi=ilp32 -D__riscv__
+# compiler.cpp.flags=-c {compiler.warning_flags} -O3 -g {compiler.arch_flags} {compiler.define_flags}
+compiler.cpp.flags=-fno-rtti -fno-exceptions -c {compiler.warning_flags} -O3 -g {compiler.arch_flags} {compiler.define_flags}
+# compiler.S.flags=-c -g -x assembler-with-cpp -flto -MMD
+compiler.S.flags=-c {compiler.arch_flags} {compiler.define_flags} -x assembler-with-cpp 
+compiler.ar.flags=rcs
+
+compiler.objcopy.eep.flags=-O ihex -j .eeprom --set-section-flags=.eeprom=alloc,load --no-change-warnings --change-section-lma .eeprom=0
+
+compiler.elf2hex.flags=-O ihex -R .eeprom
+
+compiler.elf2hex.cmd=riscv32-unknown-elf-objcopy
+compiler.ldflags=
+compiler.libraries.ldflags=
+
+
+# compiler.extra_flags=-I{build.core.path} -I{build.variant.path} -I{runtime.tools.path}/pulp-runtime/include/chips/pulpissimo -I{runtime.tools.path}/pulp-runtime/lib/libc/minimal/include -I{runtime.tools.path}/pulp-runtime/include -I{runtime.tools.path}/pulp-runtime/kernel -include {runtime.tools.pulp-runtime.path}/include/chips/pulpissimo/config.h
+compiler.extra_flags=-I{build.core.path} -I{build.variant.path} -include {runtime.tools.pulp-runtime.path}/include/chips/pulpissimo/config.h -I{runtime.tools.pulp-runtime.path}/include/chips/pulpissimo -I{runtime.tools.pulp-runtime.path}/lib/libc/minimal/include -I{runtime.tools.pulp-runtime.path}/include -I{runtime.tools.pulp-runtime.path}/kernel 
+# compiler.extra_flags=-I{build.core.path} -I{build.variant.path} -I{runtime.tools.pulp-runtime.path}/include/chips/pulpissimo -I{runtime.tools.pulp-runtime.path}/include -I{runtime.tools.pulp-runtime.path}/kernel -include {runtime.tools.pulp-runtime.path}/include/chips/pulpissimo/config.h
+
+# This can be overridden in boards.txt
+build.extra_flags= 
+
+
+# These can be overridden in platform.local.txt
+compiler.c.extra_flags=
+compiler.c.elf.extra_flags=
+compiler.S.extra_flags=-DLANGUAGE_ASSEMBLY
+compiler.cpp.extra_flags=
+compiler.ar.extra_flags=
+compiler.objcopy.eep.extra_flags=
+compiler.elf2hex.extra_flags=
+
+# compiler.c.elf.flags={compiler.warning_flags} -Os -g -flto -fuse-linker-plugin -Wl,--gc-sections
+# compiler.c.elf.flags=-nostartfiles -nostdlib -Wl,--gc-sections -T{runtime.tools.path}/pulp-runtime/kernel/chips/pulpissimo/link.ld -L{runtime.tools.path}/pulp-runtime/kernel -Wl,--start-group -lgcc -Wl,--end-group
+# compiler.c.elf.flags=-nostartfiles -nostdlib -Wl,--gc-sections -T{runtime.tools.pulp-runtime.path}/kernel/chips/pulpissimo/link.ld -L{runtime.tools.pulp-runtime.path}/kernel -Wl,--start-group -lgcc -Wl,--end-group
+compiler.c.elf.flags=-march=rv32imfcxpulpv2 -nostartfiles -nostdlib -Wl,--gc-sections -T{runtime.tools.pulp-runtime.path}/kernel/chips/pulpissimo/link.ld -L{build.runtime_path}pulp-runtime/kernel -lgcc
+
+
+# AVR compile patterns
+# --------------------
+
+## Compile c files
+# recipe.c.o.pattern="{compiler.path}{compiler.c.cmd}" {compiler.c.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {compiler.c.extra_flags} {build.extra_flags} {includes} "{source_file}" -o "{object_file}"
+recipe.c.o.pattern="{compiler.path}{compiler.c.cmd}" {compiler.c.flags} {compiler.extra_flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {includes} -c "{source_file}" -o "{object_file}"
+
+## Compile c++ files
+# recipe.cpp.o.pattern="{compiler.path}{compiler.cpp.cmd}" {compiler.cpp.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {compiler.cpp.extra_flags} {build.extra_flags} {includes} "{source_file}" -o "{object_file}"
+recipe.cpp.o.pattern="{compiler.path}{compiler.cpp.cmd}" {compiler.cpp.flags} {compiler.extra_flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {includes} -c "{source_file}" -o "{object_file}"
+
+## Compile S files
+recipe.S.o.pattern="{compiler.path}{compiler.c.cmd}" {compiler.S.flags} {compiler.extra_flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {compiler.S.extra_flags} {build.extra_flags} {includes} "{source_file}" -o "{object_file}"
+
+## Create archives
+# archive_file_path is needed for backwards compatibility with IDE 1.6.5 or older, IDE 1.6.6 or newer overrides this value
+archive_file_path={build.path}/{archive_file}
+# recipe.ar.pattern="{compiler.path}{compiler.ar.cmd}" {compiler.ar.flags} {compiler.ar.extra_flags} "{archive_file_path}" "{object_file}"
+recipe.ar.pattern="{compiler.path}{compiler.ar.cmd}" {compiler.ar.flags} "{archive_file_path}" "{object_file}"
+
+## Combine gc-sections, archives, and objects
+# recipe.c.combine.pattern="{compiler.path}{compiler.c.elf.cmd}" {compiler.c.elf.flags} {compiler.c.elf.extra_flags} {compiler.ldflags} -o "{build.path}/{build.project_name}.elf" {object_files} {compiler.libraries.ldflags} "{build.path}/{archive_file}" "-L{build.path}" -lm
+# recipe.c.combine.pattern="{compiler.path}{compiler.c.cmd}" -o "{build.path}/{build.project_name}.elf" {object_files} {compiler.c.elf.flags}
+recipe.c.combine.pattern="{compiler.path}{compiler.cpp.cmd}" -o "{build.path}/{build.project_name}.elf" -L{build.path}/core {object_files} {compiler.c.elf.flags} -l:core.a
+
+## Create output files (.eep and .hex)
+# recipe.objcopy.eep.pattern="{compiler.path}{compiler.objcopy.cmd}" {compiler.objcopy.eep.flags} {compiler.objcopy.eep.extra_flags} "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.eep"
+recipe.objcopy.eep.pattern="{compiler.path}{compiler.objcopy.cmd}" -O ihex -j .eeprom --set-section-flags=.eeprom=alloc,load --no-change-warnings --change-section-lma .eeprom=0 "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.eep"
+recipe.objcopy.hex.pattern="{compiler.path}{compiler.elf2hex.cmd}" {compiler.elf2hex.flags} {compiler.elf2hex.extra_flags} "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.hex"
+
+recipe.objcopy.bin.pattern="{compiler.path}{compiler.objcopy.cmd}" -O binary "{build.path}/{build.project_name}.elf" "{build.path}/{build.project_name}.bin"
+
+## Save hex
+recipe.output.tmp_file={build.project_name}.hex
+recipe.output.save_file={build.project_name}.{build.variant}.hex
+
+## Compute size
+recipe.size.pattern="{compiler.path}{compiler.size.cmd}" -A "{build.path}/{build.project_name}.elf"
+recipe.size.regex=^(?:\.text|\.data|\.bootloader)\s+([0-9]+).*
+# recipe.size.regex.data=^(?:\.data|\.bss|\.noinit)\s+([0-9]+).*
+recipe.size.regex.data=^(?:\.data|\.bss|\.noinit|\.data_tiny_fc|\.l2_data|\.stack)\s+([0-9]+).*
+
+recipe.size.regex.eeprom=^(?:\.eeprom)\s+([0-9]+).*
+
+## Preprocessor
+preproc.includes.flags=-w -x c++ -M -MG -MP
+recipe.preproc.includes="{compiler.path}{compiler.cpp.cmd}" {compiler.cpp.flags} {preproc.includes.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {compiler.cpp.extra_flags} {build.extra_flags} {includes} "{source_file}"
+
+preproc.macros.flags=-w -x c++ -E -CC
+recipe.preproc.macros="{compiler.path}{compiler.cpp.cmd}" {compiler.cpp.flags} {preproc.macros.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} {compiler.cpp.extra_flags} {build.extra_flags} {includes} "{source_file}" -o "{preprocessed_file_path}"
+
+# Required discoveries and monitors
+# ---------------------------------
+pluggable_discovery.required.0=builtin:serial-discovery
+pluggable_discovery.required.1=builtin:mdns-discovery
+pluggable_monitor.required.serial=builtin:serial-monitor
+
+# AVR Uploader/Programmers tools
+# Uploader (openocd)
+# ------------------------------
+
+# tools.avrdude.path={runtime.tools.avrdude.path}
+# tools.openocd.path={runtime.tools.chroot.path}
+tools.openocd.path={runtime.tools.chroot.path}/bin
+# tools.avrdude.cmd.path={path}/bin/avrdude
+# tools.openocd.cmd.path={path}/bin/openocd
+tools.openocd.cmd.path=openocd
+
+# tools.avrdude.config.path={path}/etc/avrdude.conf
+# tools.openocd.config.path={runtime.tools.path}/risc-v_j-link.cfg
+tools.openocd.config.path={tools.openocd.path}/../../../risc-v_j-link.cfg
+
+
+# tools.avrdude.upload.params.verbose=-v
+tools.openocd.upload.params.verbose=-d2
+# tools.avrdude.upload.params.quiet=-q -q
+# tools.avrdude.upload.verify is needed for backwards compatibility with IDE 1.6.8 or older, IDE 1.6.9 or newer overrides this value
+# tools.avrdude.upload.verify=
+# tools.avrdude.upload.params.noverify=-V
+# tools.avrdude.upload.pattern="{cmd.path}" "-C{config.path}" {upload.verbose} {upload.verify} -p{build.mcu} -c{upload.protocol} "-P{serial.port}" -b{upload.speed} -D "-Uflash:w:{build.path}/{build.project_name}.hex:i"
+# tools.openocd.upload.pattern=sh -c "'{tools.openocd.path}{tools.openocd.cmd.path}' -f '{tools.openocd.config.path}' & sleep 1; '{build.compiler_path}bin/riscv32-unknown-elf-gdb' '{build.path}/{build.project_name}.elf' -ex 'target extended-remote localhost:3333' -ex 'monitor reset halt' -ex 'load' -ex 'continue' -ex 'quit'"
+# tools.openocd.upload.pattern=sh -c "'{tools.openocd.path}/{tools.openocd.cmd.path}' -f '{tools.openocd.config.path}' & sleep 1; '{runtime.tools.pulp-riscv-gnu-toolchain.path}/share/bin/riscv32-unknown-elf-gdb' '{build.path}/{build.project_name}.elf' -ex 'target extended-remote localhost:3333' -ex 'monitor reset halt' -ex 'load' -ex 'continue' -ex 'quit'"
+tools.openocd.upload.pattern=sh -c "'{tools.openocd.path}/{tools.openocd.cmd.path}' -f '{tools.openocd.config.path}' & sleep 1; '{runtime.tools.pulp-riscv-gnu-toolchain.path}/share/bin/riscv32-unknown-elf-gdb' '{build.path}/{build.project_name}.elf' -ex 'target extended-remote localhost:3333' -ex 'monitor reset halt' -ex 'load' -ex 'monitor resume' -ex 'monitor shutdown' -ex 'disconnect' -ex 'detach' -ex 'quit'"
+
+
+# tools.avrdude.program.params.verbose=-v
+# tools.avrdude.program.params.quiet=-q -q
+# tools.avrdude.program.verify is needed for backwards compatibility with IDE 1.6.8 or older, IDE 1.6.9 or newer overrides this value
+# tools.avrdude.program.verify=
+# tools.avrdude.program.params.noverify=-V
+# tools.avrdude.program.pattern="{cmd.path}" "-C{config.path}" {program.verbose} {program.verify} -p{build.mcu} -c{protocol} {program.extra_params} "-Uflash:w:{build.path}/{build.project_name}.hex:i"
+
+# tools.avrdude.erase.params.verbose=-v
+# tools.avrdude.erase.params.quiet=-q -q
+# tools.avrdude.erase.pattern="{cmd.path}" "-C{config.path}" {erase.verbose} -p{build.mcu} -c{protocol} {program.extra_params} -e -Ulock:w:{bootloader.unlock_bits}:m -Uefuse:w:{bootloader.extended_fuses}:m -Uhfuse:w:{bootloader.high_fuses}:m -Ulfuse:w:{bootloader.low_fuses}:m
+
+# tools.avrdude.bootloader.params.verbose=-v
+# tools.avrdude.bootloader.params.quiet=-q -q
+# tools.avrdude.bootloader.pattern="{cmd.path}" "-C{config.path}" {bootloader.verbose} -p{build.mcu} -c{protocol} {program.extra_params} "-Uflash:w:{runtime.platform.path}/bootloaders/{bootloader.file}:i" -Ulock:w:{bootloader.lock_bits}:m
+
+# tools.avrdude_remote.upload.pattern=/usr/bin/run-avrdude /tmp/sketch.hex {upload.verbose} -p{build.mcu}
+
+# The following rule is deprecated by pluggable discovery.
+# We keep it to avoid breaking compatibility with the Arduino Java IDE.
+# tools.avrdude.network_cmd={runtime.tools.arduinoOTA.path}/bin/arduinoOTA
+# tools.avrdude.upload.network_pattern="{network_cmd}" -address {serial.port} -port {upload.network.port} -sketch "{build.path}/{build.project_name}.hex" -upload {upload.network.endpoint_upload} -sync {upload.network.endpoint_sync} -reset {upload.network.endpoint_reset} -sync_exp {upload.network.sync_return}
+
+# arduino ota
+# tools.arduino_ota.cmd={runtime.tools.arduinoOTA.path}/bin/arduinoOTA
+# tools.arduino_ota.upload.pattern="{cmd}" -address {upload.port.address} -port {upload.port.properties.port} -sketch "{build.path}/{build.project_name}.hex" -upload {upload.port.properties.endpoint_upload} -sync {upload.port.properties.endpoint_sync} -reset {upload.port.properties.endpoint_reset} -sync_exp {upload.port.properties.sync_return}
+
+# USB Default Flags
+# Default blank usb manufacturer will be filled in at compile time
+# - from numeric vendor ID, set to Unknown otherwise
+# build.usb_manufacturer="Unknown"
+# build.usb_flags=-DUSB_VID={build.vid} -DUSB_PID={build.pid} '-DUSB_MANUFACTURER={build.usb_manufacturer}' '-DUSB_PRODUCT={build.usb_product}'
